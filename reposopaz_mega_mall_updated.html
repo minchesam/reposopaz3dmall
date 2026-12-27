@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js"}}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Reposopaz - 3D Mega Mall Empire (Final Edition)</title>
@@ -1302,6 +1303,7 @@
 @media (pointer:coarse){.x-card button,.dock-btn{min-height:44px}#panel{max-height:65%}}
 #tasks-panel:not(.x-show){display:none!important}
 @media (max-width:600px){#game-wrap:not(.force-landscape) #floor-bar{top:108px!important}#game-wrap:not(.force-landscape) #dock .dock-btn{min-width:0;flex:1;padding-left:2px;padding-right:2px}#game-wrap:not(.force-landscape) #dock{width:96%}}
+@media (pointer:coarse){#joystick-zone,#game-wrap.compact-land #joystick-zone{width:142px;height:142px;touch-action:none}#joystick-knob,#game-wrap.compact-land #joystick-knob{width:56px;height:56px}}
 </style>
 </head>
 <body>
@@ -1854,14 +1856,16 @@
 
     // 3-Lift Corner Bank constants (spans every floor cleanly!)
     const LIFT_DEPTH = 2.95;
-    const LIFT_GAP_Z = 3.75;
-    const LIFT_SLOTS = [
+    let LIFT_GAP_Z = 3.75;
+    let LIFT_SLOTS = [
       { id: 0, label: 'L1', z: -2.35, color: 0x38bdf8 },
       { id: 1, label: 'L2', z:  0.0,  color: 0x818cf8 },
       { id: 2, label: 'L3', z:  2.35, color: 0x34d399 }
     ];
 
-    const getHalfW = (w) => {
+    const SPREAD = 1.45; // wider hall and aisles
+    const getHalfW = (w) => SPREAD * baseHalfW(w);
+    const baseHalfW = (w) => {
       if (w >= 2) return 26.2 + (w - 2) * 3.5;
       if (w === 1) return 21.8;
       return 16.5;
@@ -1995,7 +1999,7 @@
     }
 
     const STAFF_DEFS = [
-      { id: 'stocker',  name: 'Stocker',        icon: '📦', desc: 'Refills all floors from glass stockrooms',     baseCost: 220, wage: 18, color: 0x3b82f6, max: 12 },
+      { id: 'stocker',  name: 'Stocker',        icon: '📦', desc: 'Refills all floors from glass stockrooms',     baseCost: 220, wage: 18, color: 0x3b82f6, get max() { return 5 * clamp(state.floorsUnlocked || 3, 3, 5); } }, // 5 per floor
       { id: 'cashier',  name: 'Cashier',        icon: '🧾', desc: 'Scans multi-item trolleys fast at registers',  baseCost: 260, wage: 22, color: 0x10b981, max: 6 },
       { id: 'janitor',  name: 'Janitor',        icon: '🧹', desc: 'Mops spills, empties trash & returns carts',   baseCost: 300, wage: 16, color: 0xf59e0b, max: 5 },
       { id: 'security', name: 'Security Guard', icon: '👮', desc: 'Patrols all floors & catches shoplifters',     baseCost: 380, wage: 24, color: 0x1e3a8a, max: 5 },
@@ -2016,12 +2020,12 @@
     ];
 
     const CHAPTER_DEFS = [
-      { id: 0, title: 'Ch 1: Grand Opening',     desc: 'Unlock 6 shops & serve 25 buyers',   check: () => getUnlockedDepts().length >= 6 && state.stats.sold >= 25, cash: 800, gems: 12 },
-      { id: 1, title: 'Ch 2: Food Hall Rush',    desc: 'Unlock 14 shops & 5 lorry orders',   check: () => getUnlockedDepts().length >= 14 && state.stats.delivered >= 5, cash: 3500, gems: 20 },
-      { id: 2, title: 'Ch 3: 3-Floor Boom',      desc: 'Unlock 24 shops & reach Lv 8',       check: () => getUnlockedDepts().length >= 24 && state.level >= 8, cash: 14000, gems: 35 },
-      { id: 3, title: 'Ch 4: Lifestyle Giant',   desc: 'Unlock 36 shops & Wing 1',           check: () => getUnlockedDepts().length >= 36 && state.wing >= 1, cash: 55000, gems: 55 },
-      { id: 4, title: 'Ch 5: Tech Penthouse',    desc: 'Unlock 48 shops & serve 250 buyers', check: () => getUnlockedDepts().length >= 48 && state.stats.sold >= 250, cash: 220000, gems: 80 },
-      { id: 5, title: 'Ch 6: Mall Legend',       desc: 'Unlock 56+ shops & earn $1.5M',      check: () => getUnlockedDepts().length >= 56 && state.stats.earned >= 1500000, cash: 600000, gems: 150 }
+      { id: 0, title: 'Ch 1: Grand Opening', desc: 'Unlock 6 shops & serve 80 buyers', check: () => getUnlockedDepts().length >= 6 && state.stats.sold >= 80, cash: 800, gems: 12 },
+      { id: 1, title: 'Ch 2: Food Hall Rush', desc: 'Unlock 14 shops, 5 lorry orders & serve 220 buyers', check: () => getUnlockedDepts().length >= 14 && state.stats.sold >= 220 && state.stats.delivered >= 5, cash: 3500, gems: 20 },
+      { id: 2, title: 'Ch 3: 3-Floor Boom', desc: 'Unlock 24 shops, Lv 8 & serve 420 buyers', check: () => getUnlockedDepts().length >= 24 && state.stats.sold >= 420 && state.level >= 8, cash: 14000, gems: 35 },
+      { id: 3, title: 'Ch 4: Lifestyle Giant', desc: 'Unlock 36 shops & serve 650 buyers', check: () => getUnlockedDepts().length >= 36 && state.stats.sold >= 650, cash: 55000, gems: 55 },
+      { id: 4, title: 'Ch 5: Tech Penthouse', desc: 'Unlock 48 shops & serve 900 buyers', check: () => getUnlockedDepts().length >= 48 && state.stats.sold >= 900, cash: 220000, gems: 80 },
+      { id: 5, title: 'Ch 6: Mall Legend', desc: 'Unlock 56 shops, earn $1.5M & serve 1150 buyers', check: () => getUnlockedDepts().length >= 56 && state.stats.sold >= 1150 && state.stats.earned >= 1500000, cash: 600000, gems: 150 }
     ];
 
     const EVENT_DEFS = [
@@ -2180,7 +2184,7 @@
     }
 
     function getBossSpeed() {
-      return 7.4 * (1 + (state.upgrades.speed || 0) * 0.14);
+      return 9.6 * (1 + (state.upgrades.speed || 0) * 0.14);
     }
 
     function addCash(amount, earnXp = false) {
@@ -2645,6 +2649,14 @@
     const salesTileTex = makeTileTexture('#e2e8f0', '#cbd5e1', 8);
     const f1SalesTileTex = makeTileTexture('#faf6ee', '#efe6d5', 8);
     const stockTileTex = makeTileTexture('#94a3b8', '#64748b', 6);
+    [salesTileTex, f1SalesTileTex, stockTileTex].forEach(t => {
+      const x = t.image.getContext('2d');
+      for (let i = 0; i < 1400; i++) {
+        x.fillStyle = i % 2 ? 'rgba(255,255,255,.35)' : 'rgba(71,85,105,.16)';
+        x.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
+      }
+      t.anisotropy = 8; t.needsUpdate = true;
+    });
     const hazardTex = makeHazardTexture();
     const stripeShirtTex = makeStripeShirtTexture();
 
@@ -3182,17 +3194,17 @@
       const pantsMat = new THREE.MeshStandardMaterial({ color: pants, roughness: 0.65 });
       const shoeMat = new THREE.MeshStandardMaterial({ color: isThief ? 0xb91c1c : 0x0f172a, roughness: 0.5 });
 
-      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.44, 0.18), pantsMat);
+      const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.25, 4, 10), pantsMat);
       legL.position.set(-0.12, 0.28, 0);
       legL.castShadow = true;
-      const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.1, 0.25), shoeMat);
+      const shoeL = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.1, 4, 8).rotateX(Math.PI / 2).scale(1.2, 0.75, 1), shoeMat);
       shoeL.position.set(0, -0.22, 0.04);
       legL.add(shoeL);
 
       const legR = legL.clone();
       legR.position.set(0.12, 0.28, 0);
 
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.28), shirtMat);
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.23, 0.14, 6, 16).scale(1.05, 1, 0.64), shirtMat);
       torso.position.y = 0.78;
       torso.castShadow = true;
 
@@ -3208,7 +3220,7 @@
 
       const armL = new THREE.Group();
       armL.position.set(-0.31, 0.96, 0);
-      const armLM = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.44, 0.15), shirtMat);
+      const armLM = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.28, 4, 10), shirtMat);
       armLM.position.y = -0.18;
       armLM.castShadow = true;
       const handL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), skinMat);
@@ -3236,6 +3248,19 @@
       const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.025, 0.03), new THREE.MeshBasicMaterial({ color: 0x7f1d1d }));
       mouth.position.set(0, -0.09, 0.248);
       head.add(eyeL, eyeR, mouth);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), skinMat);
+      nose.position.set(0, -0.025, 0.278); nose.scale.set(0.85, 1.15, 1); head.add(nose);
+      [-0.275, 0.275].forEach(px => { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), skinMat); ear.position.x = px; ear.scale.set(0.5, 1, 0.8); head.add(ear); });
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.14, 10), skinMat);
+      neck.position.y = -0.27; head.add(neck);
+      const blush = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.55 });
+      [-0.16, 0.16].forEach(px => { const c = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), blush); c.position.set(px, -0.045, 0.225); c.scale.z = 0.3; head.add(c); });
+      if (capColor === null && !isVip && !isThief && !isBoss) {
+        const tones = [0x1f2937, 0x78350f, 0xb45309, 0x111111, 0x7c2d12];
+        const top = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42),
+          new THREE.MeshStandardMaterial({ color: tones[Math.floor(Math.random() * tones.length)], roughness: 0.6 }));
+        top.rotation.x = -0.25; head.add(top);
+      }
 
       let capMesh = null;
       if (isVip) {
@@ -3560,13 +3585,13 @@
       soil.position.y = 0.46 * scale;
       const leafMatA = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
       const leafMatB = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
-      const bush1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34 * scale, 0), leafMatA);
+      const bush1 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34 * scale, 2), leafMatA);
       bush1.position.y = 0.82 * scale;
       bush1.castShadow = true;
-      const bush2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24 * scale, 0), leafMatB);
+      const bush2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24 * scale, 2), leafMatB);
       bush2.position.set(0.16 * scale, 1.02 * scale, 0.08 * scale);
       bush2.castShadow = true;
-      const bush3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 * scale, 0), leafMatB);
+      const bush3 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22 * scale, 2), leafMatB);
       bush3.position.set(-0.15 * scale, 0.98 * scale, -0.07 * scale);
       g.add(pot, rim, soil, bush1, bush2, bush3);
       return g;
@@ -3989,7 +4014,7 @@
         const tg = new THREE.Group();
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 2.2, 7), new THREE.MeshStandardMaterial({ color: 0x78350f }));
         trunk.position.y = 1.0;
-        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 0), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 }));
+        const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55, 2), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 }));
         crown.position.y = 2.8;
         crown.castShadow = true;
         tg.add(trunk, crown);
@@ -4108,6 +4133,10 @@
       sunLight.intensity = 0.35 + daylight * 1.08;
       hemiLight.intensity = 0.42 + daylight * 0.55;
       const nightGlow = daylight < 0.45;
+      const dusk = Math.max(0, 1 - Math.abs(daylight - 0.4) * 2.5);
+      sunLight.color.setHex(nightGlow ? 0xaec6ff : 0xfff7ed).lerp(new THREE.Color(0xff9a4d), dusk * 0.75);
+      window.isNight = nightGlow;
+      if (nightGlow) { sunLight.intensity *= 0.6; hemiLight.intensity *= 0.6; }
       windowMats.forEach(m => m.color.setHex(nightGlow ? 0xfef08a : 0xe0f2fe));
       streetLampLights.forEach(l => l.material.color.setHex(nightGlow ? 0xfef08a : 0xf1f5f9));
       document.getElementById('btn-day').textContent = state.dayMode === 'auto' ? '🌓' : (state.dayMode === 'day' ? '☀️' : '🌙');
@@ -4236,6 +4265,9 @@
       );
       header.position.set(0, 2.38, -0.1);
       g.add(header);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.07, 0.1), new THREE.MeshBasicMaterial({ color: def.color }));
+      strip.position.set(0, 1.86, -0.42);
+      g.add(strip);
       [-0.85, 0.85].forEach(px => {
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 6), rackSteelMat);
         rod.position.set(px, 2.04, -0.1);
@@ -4287,12 +4319,14 @@
     }
 
     function rebuildMall() {
+      DEPT_DEFS.forEach(d => { if (!d.spread) { d.cost = Math.round(d.cost * 2.5); d.x *= SPREAD; d.px *= SPREAD; if (d.z === 3.2) d.z = 1.6; else if (d.z === -0.2) d.z = -1.5; else if (d.z === -3.6) d.z = -4.6; d.spread = true; } });
       // runs after the new colliders exist
       queueMicrotask(() => {
         for (const p of [...customers, ...staffUnits]) {
           if (!p?.g || p.riding) continue;
           const r = resolveCollisions(p.g.position.x, p.g.position.z, 0.45, p.floor);
           p.g.position.x = r.x; p.g.position.z = r.z; p.nav = null;
+          if (p.liftSlot) p.liftSlot = liftStates[p.liftSlot.id] || null;
         }
       });
       clearGroup(mallGroup);
@@ -4308,6 +4342,12 @@
       liftCables.length = 0;
       checkoutLanes.length = 0;
       liftStates.length = 0;
+      state.floorsUnlocked = clamp(state.floorsUnlocked || 3, 3, 5);
+      state.wing = 0;
+      state.staff.stocker = Math.min(state.staff.stocker || 0, 5 * state.floorsUnlocked);
+      const lifts = state.floorsUnlocked, colors = [0x38bdf8, 0x818cf8, 0x34d399, 0xfbbf24, 0xf472b6, 0xf87171];
+      LIFT_SLOTS = colors.slice(0, lifts).map((color, id) => ({ id, label: 'L' + (id + 1), z: (id - (lifts - 1) / 2) * 2.35, color }));
+      LIFT_GAP_Z = lifts * 1.175 + 0.23;
       frontDoors = { left: null, right: null, open: 0 };
       stockDoorsByFloor = {};
       deliveryDoor = { mesh: null, open: 0 };
@@ -4739,11 +4779,12 @@
       // Build all unlocked departments & stockroom racks
       getUnlockedDepts().forEach(def => {
         const rack = createDepartmentDisplayRack(def);
+        rack.g.scale.set(1.3, 1.2, 1.15); // full-size supermarket racks
         deptsGroup.add(rack.g);
         const wRack = createWarehouseRack(def);
         deptsGroup.add(wRack);
         deptObjects[def.id] = { ...rack, wRack };
-        pushCollider(def.floor, def.x - 1.35, def.x + 1.35, def.z - 0.68, def.z + 0.68);
+        pushCollider(def.floor, def.x - 1.75, def.x + 1.75, def.z - 0.78, def.z + 0.78);
         pushCollider(def.floor, def.px - 0.96, def.px + 0.96, def.pz - 0.48, def.pz + 0.48);
       });
 
@@ -5100,13 +5141,14 @@
         for (let j = i + 1; j < list.length; j++) {
           const a = list[i], b = list[j];
           if (a.floor !== b.floor || a.riding || b.riding) continue;
-          if (a.phase === 'leave' || b.phase === 'leave') continue; // leavers walk past, so the door never jams
+          if (['leave', 'flee', 'toLift', 'downLift', 'steal'].includes(a.phase) || ['leave', 'flee', 'toLift', 'downLift', 'steal'].includes(b.phase)) continue; // leavers walk past, so the door never jams
           const dx = b.g.position.x - a.g.position.x;
           const dz = b.g.position.z - a.g.position.z;
           const d = Math.hypot(dx, dz);
           if (d > 0.001 && d < minD) {
-            const push = (minD - d) * 0.42;
-            const nx = dx / d, nz = dz / d;
+            const push = (minD - d) * 0.22;
+            // a sideways part lets two people who meet step around each other
+            const nx = dx / d - dz / d, nz = dz / d + dx / d;
             a.g.position.x -= nx * push;
             a.g.position.z -= nz * push;
             b.g.position.x += nx * push;
@@ -5133,7 +5175,6 @@
         if (sc < bestScore) { bestScore = sc; best = ls; }
       });
       actor.liftSlot = best;
-      if (best && !best.busyBy) best.busyBy = actor;
     }
 
     function releaseLift(actor) {
@@ -5645,7 +5686,7 @@
             ? ((i % totalF) + 1)
             : (def.id === 'security' ? ((i % totalF) + 1) : 1);
           const x = def.id === 'cashier' && checkoutLanes[i] ? checkoutLanes[i].x : (Math.random() - 0.5) * 8;
-          const z = def.id === 'cashier' && checkoutLanes[i] ? 8.15 : (def.id === 'packer' ? 2.6 : 1.0 + i * 0.45);
+          const z = def.id === 'cashier' && checkoutLanes[i] ? 8.15 : (def.id === 'packer' ? 2.6 : 1.0 + (i % 6) * 0.45);
           ch.g.position.set(x, (startF - 1) * FLOOR_H, z);
           ch.g.userData.baseY = (startF - 1) * FLOOR_H;
           actorsGroup.add(ch.g);
@@ -5770,10 +5811,16 @@
           if (!s.carrying) {
             if (!s.targetDept || !state.depts[s.targetDept.id]?.unlocked) {
               let best = null, lowest = Infinity;
+              const mates = staffUnits.filter(u => u.role === 'stocker');
+              const floors = [...new Set(getUnlockedDepts().map(d => d.floor))];
+              const home = floors[mates.indexOf(s) % floors.length];
               getUnlockedDepts().forEach(d => {
                 const st = state.depts[d.id];
                 const ratio = st.stock / Math.max(1, getDeptMaxStock(d.id));
-                if (ratio < 0.88 && ratio < lowest) { lowest = ratio; best = d; }
+                const taken = mates.some(u => u !== s && u.targetDept?.id === d.id);
+                // own floor first; help elsewhere when it is full
+                const score = ratio + (d.floor === home ? 0 : 1) + (taken ? 2 : 0);
+                if (ratio < 0.88 && score < lowest) { lowest = score; best = d; }
               });
               s.targetDept = best;
             }
@@ -5788,7 +5835,11 @@
               if (!s.liftSlot) return;
               const r = steerTowards(s, liftX, s.liftSlot.z, 4.4 * spMult, dt, s.floor);
               animateCharacter(s.c, r.moving, dt);
-              if (r.arrived) {
+              const free = !s.liftSlot.busyBy || s.liftSlot.busyBy === s;
+              if (r.arrived && free && Math.abs(s.liftSlot.curY - (s.floor - 1) * FLOOR_H) > 0.35) {
+                s.liftSlot.busyBy = s;
+                s.liftSlot.tgtY = (s.floor - 1) * FLOOR_H; // call the cab first
+              } else if (r.arrived && free) {
                 s.riding = true;
                 s.liftSlot.busyBy = s;
                 s.liftSlot.tgtY = (s.destFloor - 1) * FLOOR_H;
@@ -5818,7 +5869,7 @@
             if (r.arrived) {
               const st = state.depts[def.id];
               const maxS = getDeptMaxStock(def.id);
-              const addAmt = Math.min(3, maxS - st.stock);
+              const addAmt = Math.min(6, maxS - st.stock);
               if (addAmt > 0) {
                 st.stock += addAmt;
                 state.stats.stocked += addAmt;
@@ -6159,8 +6210,8 @@
         expCard.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
             <div>
-              <div class="card-title">🏗️ Expand Wing & Infinite Sky Floors</div>
-              <div class="card-sub">Current: Wing ${state.wing} • ${state.floorsUnlocked || 3} Full Floors • Prestige ×${(1 + (state.prestige || 0) * 0.5).toFixed(1)}</div>
+              <div class="card-title">🏗️ Sky Floors (max 5)</div>
+              <div class="card-sub">${state.floorsUnlocked || 3} Full Floors • Prestige ×${(1 + (state.prestige || 0) * 0.5).toFixed(1)}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="action-btn purple" id="btn-exp-wing" type="button" style="width:auto;" data-cost-cash="${wCost}" ${state.cash < wCost ? 'disabled' : ''}>Expand Wing ${nextW} ($${fmt(wCost)})</button>
@@ -6168,7 +6219,8 @@
             </div>
           </div>
         `;
-        expCard.querySelector('#btn-exp-wing').onclick = () => {
+        expCard.querySelector('#btn-exp-wing').remove();
+        if (0) expCard.onclick = () => {
           if (state.cash < wCost) return;
           addCash(-wCost, false);
           state.wing++;
@@ -6177,8 +6229,9 @@
           toast(`🎉 Expanded to Wing ${state.wing}! New Flagship shops unlocked!`);
           updateHUD(); renderPanel(); saveGame();
         };
-        expCard.querySelector('#btn-exp-floor').onclick = () => {
-          if (state.cash < fCost) return;
+        if (nextFloor > 5) expCard.querySelector('#btn-exp-floor').remove();
+        else expCard.querySelector('#btn-exp-floor').onclick = () => {
+          if (state.cash < fCost || nextFloor > 5) return;
           addCash(-fCost, false);
           state.floorsUnlocked = nextFloor;
           rebuildDeptDefs();
@@ -6253,7 +6306,8 @@
 
         filtered.forEach(def => {
           const st = state.depts[def.id];
-          const lockedWing = def.wing > (state.wing || 0);
+          if (def.wing > 0) return;
+          const lockedWing = false;
           const lockedFloor = def.floor > (state.floorsUnlocked || 3);
           const c = document.createElement('div');
           c.className = 'card';
@@ -6320,7 +6374,7 @@
         title.textContent = '👷 HIRE & TRAIN STAFF';
         STAFF_DEFS.forEach(def => {
           const cnt = state.staff[def.id] || 0;
-          const cost = Math.round(def.baseCost * Math.pow(1.62, cnt));
+          const cost = Math.round(def.baseCost * Math.pow(1.62, Math.min(cnt, 12)) * Math.pow(1.12, Math.max(0, cnt - 12)));
           const isMax = cnt >= def.max;
           const c = document.createElement('div');
           c.className = 'card';
@@ -6619,8 +6673,10 @@
       let dx = pCur.x - pOrg.x, dy = pCur.y - pOrg.y;
       const d = Math.hypot(dx, dy);
       if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
-      joy.x = dx / maxR;
-      joy.y = dy / maxR;
+      const pull = Math.hypot(dx, dy) / maxR;
+      const power = pull < 0.08 ? 0 : Math.min(1, (pull - 0.08) / 0.6);
+      joy.x = pull ? dx / maxR / pull * power : 0;
+      joy.y = pull ? dy / maxR / pull * power : 0;
       joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
     }
 
@@ -6996,6 +7052,10 @@
       if (keys.KeyD || keys.ArrowRight) ix += 1;
       if (keys.KeyW || keys.ArrowUp)    iz -= 1;
       if (keys.KeyS || keys.ArrowDown)  iz += 1;
+      if (window.viewMode) {
+        camYaw -= Math.max(-1, Math.min(1, ix)) * dt * 2.3;
+        ix = 0;
+      }
       const ilen = Math.hypot(ix, iz);
       if (ilen > 1) { ix /= ilen; iz /= ilen; }
       if (introActive && (ilen > 0.05 || camDrag.active)) introActive = false;
@@ -7005,15 +7065,16 @@
       const moveX = rgtX * ix - fwdX * iz;
       const moveZ = rgtZ * ix - fwdZ * iz;
       const spd = getBossSpeed();
-      bossVel.x = lerp(bossVel.x, moveX * spd, Math.min(1, dt * 14));
-      bossVel.z = lerp(bossVel.z, moveZ * spd, Math.min(1, dt * 14));
+      bossVel.x = lerp(bossVel.x, moveX * spd, Math.min(1, dt * 11));
+      bossVel.z = lerp(bossVel.z, moveZ * spd, Math.min(1, dt * 11));
 
       const movingBoss = Math.hypot(bossVel.x, bossVel.z) > 0.25;
       if (movingBoss) {
         const res = resolveCollisions(boss.g.position.x + bossVel.x * dt, boss.g.position.z + bossVel.z * dt, 0.48, bossFloor);
         boss.g.position.x = res.x;
         boss.g.position.z = res.z;
-        boss.g.rotation.y = Math.atan2(bossVel.x, bossVel.z);
+        const turn = Math.atan2(bossVel.x, bossVel.z) - boss.g.rotation.y;
+        boss.g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 14);
         bossDustTick -= dt;
         if (bossDustTick <= 0) {
           bossDustTick = 0.24;
@@ -7493,11 +7554,9 @@
           }
         } else if (th.phase === 'flee') {
           th.fleeTimer += dt;
-          const wp = getExitWaypoint(th.g.position.x, th.g.position.z);
-          const directWp = Math.abs(th.g.position.x) <= 1.55 || th.g.position.z >= 6.4;
-          const r = steerTowards(th, wp.x, wp.z, 4.1, dt, 1, 0.4, directWp);
+          const r = steerTowards(th, clamp(th.g.position.x, -0.6, 0.6), 13.4, 4.1, dt, 1, 0.36, true);
           moving = r.moving;
-          if (th.g.position.z > 12.8 || th.fleeTimer > 18) {
+          if (th.g.position.z > 11 || th.fleeTimer > 45) {
             state.stats.thievesEscaped = (state.stats.thievesEscaped || 0) + 1;
             state.rating = clamp(state.rating - 5, 10, 100);
             toast(`💨 Shoplifter escaped with ${th.stolenQty} item(s)! Hire a Security Guard!`);
@@ -7684,6 +7743,20 @@
       const cz = tgtZ + Math.cos(useYaw) * Math.cos(usePitch) * useDist;
       camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 8.5));
       camera.lookAt(tgtX, tgtY, tgtZ);
+      const view = window.viewMode || 0;
+      const fov = view === 1 ? 72 : view === 3 ? 60 : 48;
+      if (camera.fov !== fov) { camera.fov = fov; camera.near = view ? 0.1 : 0.5; camera.updateProjectionMatrix(); }
+      if (view) {
+        const p = boss.g.position, fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+        if (view === 1) {
+          camera.position.set(p.x + fx * 0.3, p.y + 1.55, p.z + fz * 0.3);
+          camera.lookAt(p.x + fx * 6, p.y + 1.3, p.z + fz * 6);
+          boss.g.visible = false;
+        } else {
+          camera.position.set(p.x - fx * 5.2, p.y + 3.2, p.z - fz * 5.2);
+          camera.lookAt(p.x + fx * 2.5, p.y + 1.1, p.z + fz * 2.5);
+        }
+      }
 
       // Subtle glowing beacon & LED pulse on the tall ground billboard
       if (billboardBeaconMat) billboardBeaconMat.emissiveIntensity = 0.65 + Math.sin(now * 0.006) * 0.45;
@@ -7870,6 +7943,19 @@
           const b = $(id); row(b, label);
           if (['btn-controls','btn-share','btn-rate','btn-feedback'].includes(id)) b.addEventListener('click', () => toggle(false));
         });
+      const VIEWS = [0, 3, 1], NAMES = { 0: 'Normal view', 3: '3rd person view', 1: '1st person view' };
+      const vb = document.createElement('button'); vb.type = 'button'; vb.className = 'icon-btn';
+      const setView = v => {
+        window.viewMode = v; vb.textContent = v ? (v === 3 ? '3RD' : '1ST') : '👁';
+        try { localStorage.setItem('reposopaz_view', v); } catch (e) {}
+      };
+      vb.onclick = () => { setView(VIEWS[(VIEWS.indexOf(window.viewMode || 0) + 1) % 3]); toast('👁 ' + NAMES[window.viewMode]); toggle(false); };
+      row(vb, 'View: Normal / 3rd / 1st');
+      let saved = 0; try { saved = +localStorage.getItem('reposopaz_view') || 0; } catch (e) {}
+      setView(saved);
+      // one-tap switch beside the pause button
+      const quick = document.createElement('button'); quick.type = 'button'; quick.className = 'icon-btn'; quick.textContent = '👁';
+      quick.title = 'Change view'; quick.onclick = () => vb.click(); group.prepend(quick);
       extra('📘', 'Replay Tutorial', () => tutorial());
       extra('🔄', 'Restart', restart);
       extra('🚪', 'Quit', quit);
@@ -7932,8 +8018,9 @@
       ];
       const decide = () => {
         const [q, a, fa, b, fb] = DECISIONS[Math.floor(Math.random() * DECISIONS.length)];
-        const pick = f => () => { const c = state.cash, r = state.rating; f(); updateHUD(); saveGame(); close(); toast(`Cash ${state.cash >= c ? '+' : '-'}$${fmt(Math.abs(state.cash - c))} • Rating ${Math.round(state.rating - r)}`); };
-        open(`<h3>🤔 Manager decision</h3><p>${q}</p>`, [[a, pick(fa), 'gold'], [b, pick(fb)]]);
+        const pick = (f, label) => () => {
+          if (/Pay/.test(label) && state.cash < 100 * state.level) return toast('Not enough cash'); const c = state.cash, r = state.rating; f(); updateHUD(); saveGame(); close(); toast(`Cash ${state.cash >= c ? '+' : '-'}$${fmt(Math.abs(state.cash - c))} • Rating ${Math.round(state.rating - r)}`); };
+        open(`<h3>🤔 Manager decision</h3><p>${q}</p>`, [[a, pick(fa, a), 'gold'], [b, pick(fb, b)]]);
       };
 
       // Decorations placed where the player stands
@@ -7988,7 +8075,90 @@
         if (sec === 3 && localStorage.getItem(TKEY) === 'done') daily();
         else if (sec % 180 === 0) decide();
       }, 1000);
+      if (!P.q && isMobileDevice()) P.q = 'medium';
       if (P.q) quality(P.q);
+      // a still-focused name box would swallow WASD, and a lost touch would leave the stick held
+      $('btn-play').addEventListener('click', () => document.activeElement?.blur());
+      window.addEventListener('blur', () => { Object.keys(keys).forEach(k => { keys[k] = false; }); joy.id = null; joy.x = joy.y = 0; });
+
+      // ---- Graphics: reflections, night bloom, rain, sparkles, UI motion ----
+      let composer = null, bloom = null, busy = false, size = '';
+      const base = renderer.render.bind(renderer);
+      renderer.render = (sc, cam) => {
+        if (!composer || busy || sc !== scene || (P.q && P.q !== 'high')) return base(sc, cam);
+        if (size !== viewW + 'x' + viewH) { size = viewW + 'x' + viewH; composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(viewW, viewH); }
+        bloom.strength = window.isNight ? 0.6 : 0.12;
+        bloom.threshold = window.isNight ? 0.62 : 0.97;
+        scene.environmentIntensity = window.isNight ? 0.08 : 0.2;
+        busy = true; composer.render(); busy = false;
+      };
+      const addon = f => import('https://unpkg.com/three@0.170.0/examples/jsm/' + f);
+      Promise.all(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'environments/RoomEnvironment.js'].map(addon))
+        .then(([C, R, B, O, E]) => {
+          const pm = new THREE.PMREMGenerator(renderer);
+          scene.environment = pm.fromScene(new E.RoomEnvironment(), 0.04).texture;
+          scene.environmentIntensity = 0.22;
+          composer = new C.EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+          composer.addPass(new R.RenderPass(scene, camera));
+          bloom = new B.UnrealBloomPass(new THREE.Vector2(256, 256), 0.12, 0.4, 0.97);
+          composer.addPass(bloom); composer.addPass(new O.OutputPass());
+        }).catch(() => {}); // the game still runs without the extras
+
+      const N = 500, drops = new Float32Array(N * 3).map((_, i) => i % 3 === 1 ? Math.random() * 20 : (Math.random() - 0.5) * 50);
+      const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(drops, 3));
+      const rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xbfdbfe, size: 0.14, transparent: true, opacity: 0.8 }));
+      rain.visible = false; rain.frustumCulled = false; scene.add(rain);
+      extra('🌧️', 'Rain on / off', () => { rain.visible = !rain.visible; });
+      setInterval(() => {
+        if (!rain.visible || window.gamePaused) return;
+        for (let i = 1; i < N * 3; i += 3) drops[i] = drops[i] < 0.2 ? 20 : drops[i] - 0.7;
+        rain.position.set(boss.g.position.x, 0, boss.g.position.z);
+        rainGeo.attributes.position.needsUpdate = true;
+      }, 33);
+      // free any lift left reserved by someone who has gone elsewhere
+      setInterval(() => {
+        liftStates.forEach(ls => {
+          const u = ls.busyBy;
+          if (u && !u.riding && (![...customers, ...shoplifters, ...staffUnits].includes(u) || Math.abs(u.g.position.z - ls.z) > 3 || Math.abs(u.g.position.x - getLiftThresholdX()) > 3)) ls.busyBy = null;
+        });
+      }, 1000);
+      // ---- PBR surfaces for every lit material, including ones created later ----
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.98;
+      const floors = [salesTileTex, f1SalesTileTex, stockTileTex];
+      const done = new WeakMap();
+      const toPBR = m => {
+        if (!m || m.isMeshBasicMaterial || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return m;
+        if (done.has(m)) return done.get(m);
+        let n = m;
+        if (!m.isMeshStandardMaterial) {
+          n = new THREE.MeshStandardMaterial({ color: m.color, map: m.map, transparent: m.transparent, opacity: m.opacity, side: m.side, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, depthWrite: m.depthWrite });
+        }
+        const hsl = m.color.getHSL({});
+        if (floors.includes(m.map)) { n.roughness = 0.24; n.metalness = 0.08; n.bumpMap = m.map; n.bumpScale = 0.8; }   // polished tile
+        else if (m.transparent && m.opacity < 0.7) { n.roughness = 0.04; n.metalness = 0.25; n.envMapIntensity = 2; }     // glass
+        else if (hsl.s < 0.3 && hsl.l > 0.15 && hsl.l < 0.6) { n.roughness = 0.34; n.metalness = 0.8; }                  // steel
+        else if (!m.metalness || m.metalness < 0.5) n.roughness = Math.min(n.roughness, 0.62);                             // paint, plastic, cloth
+        n.needsUpdate = true;
+        done.set(m, n); done.set(n, n);
+        return n;
+      };
+      const applyPBR = () => scene.traverse(o => {
+        if (!o.isMesh) return;
+        o.material = Array.isArray(o.material) ? o.material.map(toPBR) : toPBR(o.material);
+      });
+      applyPBR(); setInterval(applyPBR, 1500);
+      let had = null;
+      setInterval(() => {
+        if (!playing() || window.gamePaused) return;
+        const n = getUnlockedDepts().length, v = boss.g.position;
+        if (had !== null && n > had) [0xfacc15, 0x22d3ee, 0xf472b6].forEach(c => spawnBurst(v.x, v.y + 2, v.z, c, 14));
+        had = n;
+      }, 500);
+      const look = document.createElement('style');
+      look.textContent = `.x-card{animation:xin .25s ease-out;box-shadow:0 18px 50px #0009}@keyframes xin{from{opacity:0;transform:scale(.85)}}
+        .dock-btn,.icon-btn,.action-btn,.task-claim{transition:transform .12s,filter .12s}.dock-btn:active,.icon-btn:active,.action-btn:active,.task-claim:active{transform:scale(.92);filter:brightness(1.25)}`;
+      document.head.appendChild(look);
 
       // Claimable tasks pop up with their own CLAIM button, then disappear
       extra('📋', 'Show / hide tasks', () => {
