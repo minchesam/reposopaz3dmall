@@ -1303,7 +1303,16 @@
 @media (pointer:coarse){.x-card button,.dock-btn{min-height:44px}#panel{max-height:65%}}
 #tasks-panel:not(.x-show){display:none!important}
 @media (max-width:600px){#game-wrap:not(.force-landscape) #floor-bar{top:108px!important}#game-wrap:not(.force-landscape) #dock .dock-btn{min-width:0;flex:1;padding-left:2px;padding-right:2px}#game-wrap:not(.force-landscape) #dock{width:96%}}
-@media (pointer:coarse){#joystick-zone,#game-wrap.compact-land #joystick-zone{width:142px;height:142px;touch-action:none}#joystick-knob,#game-wrap.compact-land #joystick-knob{width:56px;height:56px}}
+@media (pointer:coarse){#joystick-zone{width:142px;height:142px;touch-action:none}#game-wrap.compact-land #joystick-zone{width:112px;height:112px;touch-action:none}#joystick-knob{width:56px;height:56px}#game-wrap.compact-land #joystick-knob{width:46px;height:46px}}
+#game-wrap #floor-bar{padding:2px 3px;gap:3px}
+#game-wrap #floor-bar .floor-btn{padding:2px 6px;font-size:9px;min-height:0;gap:3px}
+#game-wrap #floor-bar .floor-count{font-size:8px;min-width:12px;height:12px;line-height:12px;padding:0 3px}
+@media (pointer:coarse){
+#game-wrap #hud-top{padding-left:max(22px,env(safe-area-inset-left));padding-right:max(22px,env(safe-area-inset-right));padding-top:max(10px,env(safe-area-inset-top))}
+#game-wrap #joystick-zone{left:max(26px,env(safe-area-inset-left))}
+#game-wrap #action-controls{right:max(26px,env(safe-area-inset-right))}
+#game-wrap #dock{bottom:max(14px,env(safe-area-inset-bottom));max-width:94%}}
+#game-wrap .loader-inner{flex-shrink:0}
 </style>
 </head>
 <body>
@@ -2001,10 +2010,10 @@
     const STAFF_DEFS = [
       { id: 'stocker',  name: 'Stocker',        icon: '📦', desc: 'Refills all floors from glass stockrooms',     baseCost: 220, wage: 18, color: 0x3b82f6, get max() { return 5 * clamp(state.floorsUnlocked || 3, 3, 5); } }, // 5 per floor
       { id: 'cashier',  name: 'Cashier',        icon: '🧾', desc: 'Scans multi-item trolleys fast at registers',  baseCost: 260, wage: 22, color: 0x10b981, max: 6 },
-      { id: 'janitor',  name: 'Janitor',        icon: '🧹', desc: 'Mops spills, empties trash & returns carts',   baseCost: 300, wage: 16, color: 0xf59e0b, max: 5 },
-      { id: 'security', name: 'Security Guard', icon: '👮', desc: 'Patrols all floors & catches shoplifters',     baseCost: 380, wage: 24, color: 0x1e3a8a, max: 5 },
-      { id: 'packer',   name: 'Packer',         icon: '🚚', desc: 'Packs Express Delivery lorry orders',          baseCost: 420, wage: 26, color: 0x06b6d4, max: 5 },
-      { id: 'manager',  name: 'Manager',        icon: '🧑‍💼', desc: 'Fixes price tags & unloads supply crates',    baseCost: 680, wage: 35, color: 0x8b5cf6, max: 4 }
+      { id: 'janitor',  name: 'Janitor',        icon: '🧹', desc: 'Mops spills, empties trash & returns carts',   baseCost: 300, wage: 16, color: 0xf59e0b, get max() { return clamp(state.floorsUnlocked || 3, 3, 5); } },
+      { id: 'security', name: 'Security Guard', icon: '👮', desc: 'Patrols all floors & catches shoplifters',     baseCost: 380, wage: 24, color: 0x1e3a8a, get max() { return clamp(state.floorsUnlocked || 3, 3, 5); } },
+      { id: 'packer',   name: 'Packer',         icon: '🚚', desc: 'Packs Express Delivery lorry orders',          baseCost: 25000, wage: 120, color: 0x06b6d4, max: 1 },
+      { id: 'manager',  name: 'Manager',        icon: '🧑‍💼', desc: 'Fixes price tags & unloads supply crates',    baseCost: 680, wage: 35, color: 0x8b5cf6, get max() { return clamp(state.floorsUnlocked || 3, 3, 5); } }
     ];
 
     const UPGRADE_DEFS = [
@@ -2452,6 +2461,14 @@
       camera.aspect = Math.max(0.5, viewW / Math.max(1, viewH));
       camera.updateProjectionMatrix();
       renderer.setSize(viewW, viewH, false);
+      fitHome();
+    }
+
+    function fitHome() {
+      const box = document.querySelector('#loader .loader-inner');
+      if (!box || !box.offsetHeight) return;
+      const k = Math.min(1, (viewH - 24) / box.offsetHeight, (viewW - 24) / box.offsetWidth);
+      box.style.transform = k < 1 ? `scale(${k})` : '';
     }
 
     async function lockLandscapeFullscreen(allowToggleExit = false) {
@@ -2649,6 +2666,12 @@
     const salesTileTex = makeTileTexture('#e2e8f0', '#cbd5e1', 8);
     const f1SalesTileTex = makeTileTexture('#faf6ee', '#efe6d5', 8);
     const stockTileTex = makeTileTexture('#94a3b8', '#64748b', 6);
+    [salesTileTex, f1SalesTileTex].forEach(t => {
+      const c = t.image.getContext('2d');
+      c.fillStyle = '#c9bda4'; c.fillRect(0, 0, 256, 256);
+      c.strokeStyle = '#a2967f'; c.lineWidth = 3;
+      for (let v = 0; v <= 256; v += 64) { c.beginPath(); c.moveTo(v, 0); c.lineTo(v, 256); c.moveTo(0, v); c.lineTo(256, v); c.stroke(); }
+    });
     [salesTileTex, f1SalesTileTex, stockTileTex].forEach(t => {
       const x = t.image.getContext('2d');
       for (let i = 0; i < 1400; i++) {
@@ -2682,6 +2705,8 @@
     // =========================================================================
     // 7. REAL 3D PRODUCT MODEL FACTORY (60+ UNIQUE ITEMS!)
     // =========================================================================
+    const tagGeo = new THREE.PlaneGeometry(0.22, 0.09), tagMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
     function createProductMesh(deptId) {
       const g = new THREE.Group();
       const baseId = deptId.startsWith('sky_') ? `sky_${parseInt(deptId.split('_')[2], 10) || 0}` : deptId;
@@ -3170,6 +3195,49 @@
       });
     }
 
+    // Uniforms for staff, and a different look for every shopper
+    function dressCharacter({ g, torso, head, armL, armR, legL, legR, skinMat, role, plain }) {
+      const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 });
+      const pick = a => a[Math.floor(Math.random() * a.length)];
+      const add = (to, geo, color, x, y, z) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); to.add(m); return m; };
+      const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+      const apron = c => { add(g, box(0.34, 0.46, 0.03), c, 0, 0.62, 0.165); add(g, box(0.18, 0.18, 0.03), c, 0, 0.92, 0.16); };
+      const gloves = c => [armL, armR].forEach(a => add(a, new THREE.SphereGeometry(0.085, 8, 8), c, 0, -0.22, 0));
+      const stripes = c => [0.7, 0.86].forEach(y => add(g, new THREE.TorusGeometry(0.235, 0.018, 6, 20).rotateX(Math.PI / 2).scale(1.05, 1, 0.66), c, 0, y, 0));
+      const tie = c => { add(g, box(0.07, 0.3, 0.02), c, 0, 0.8, 0.168); };
+      const hat = (c, brim) => {
+        add(head, new THREE.CylinderGeometry(0.2, 0.25, 0.16, 14), c, 0, 0.27, -0.02);
+        if (brim) add(head, new THREE.CylinderGeometry(0.4, 0.4, 0.03, 18), c, 0, 0.2, -0.02);
+      };
+      if (role === 'janitor') { apron(0x2563eb); gloves(0xfacc15); }
+      else if (role === 'cashier') { add(g, box(0.36, 0.36, 0.03), 0x111827, 0, 0.74, 0.16); add(g, box(0.16, 0.06, 0.04), 0xdc2626, 0, 0.98, 0.17); }
+      else if (role === 'stocker') { stripes(0xd9f99d); gloves(0x374151); }
+      else if (role === 'packer') { stripes(0xfef3c7); add(g, box(0.34, 0.36, 0.18), 0xb45309, 0, 0.82, -0.25); }
+      else if (role === 'security') { add(g, box(0.09, 0.1, 0.02), 0xfacc15, -0.12, 0.9, 0.17); tie(0x0b1120); }
+      else if (role === 'manager') { tie(0xb91c1c); [-0.11, 0.11].forEach(x => add(g, box(0.09, 0.34, 0.02), 0x1f2937, x, 0.84, 0.165)); }
+      if (!plain) return;
+      // body build: child, slim, average or broad
+      const build = pick(['child', 'slim', 'mid', 'mid', 'broad', 'tall']);
+      if (build === 'child') { g.scale.setScalar(0.74); head.scale.setScalar(1.18); }
+      else if (build === 'slim') g.scale.set(0.9, 1, 0.9);
+      else if (build === 'broad') { torso.scale.set(1.3, 1, 1.35); armL.position.x *= 1.22; armR.position.x *= 1.22; }
+      else if (build === 'tall') g.scale.setScalar(1.09);
+      const bright = [0xef4444, 0x22c55e, 0x3b82f6, 0xf59e0b, 0xec4899, 0x8b5cf6, 0x14b8a6, 0xf8fafc];
+      const style = pick(['dress', 'jacket', 'shorts', 'stripes', 'plain']);
+      if (style === 'dress') add(g, new THREE.CylinderGeometry(0.19, 0.34, 0.36, 16), torso.material.color.getHex(), 0, 0.5, 0);
+      if (style === 'jacket') { add(g, box(0.13, 0.4, 0.02), 0xf8fafc, 0, 0.79, 0.16); }
+      if (style === 'shorts') [legL, legR].forEach(l => add(l, new THREE.CylinderGeometry(0.1, 0.098, 0.2, 10), skinMat.color.getHex(), 0, -0.08, 0));
+      if (style === 'stripes') stripes(pick(bright));
+      if (Math.random() < 0.3) hat(pick(bright), Math.random() < 0.5);
+      if (Math.random() < 0.3) [-0.22, 0.22].forEach(x => add(head, new THREE.CapsuleGeometry(0.07, 0.24, 4, 8), pick([0x1f2937, 0x78350f, 0xd6a35c, 0xd1d5db]), x, -0.08, -0.08));
+      if (Math.random() < 0.2) add(head, new THREE.TorusGeometry(0.075, 0.012, 6, 14), 0x111827, -0.09, 0.02, 0.27).add(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 6, 14).translate(0.18, 0, 0), mat(0x111827)));
+      if (Math.random() < 0.35) {
+        const hand = pick([armL, armR]), c = pick(bright);
+        add(hand, box(0.2, 0.22, 0.1), c, 0, -0.34, 0);
+        add(hand, new THREE.TorusGeometry(0.06, 0.012, 6, 12), c, 0, -0.22, 0);
+      }
+    }
+
     function createCharacter(opts = {}) {
       const {
         shirt = 0x7c3aed,
@@ -3248,6 +3316,8 @@
       const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.025, 0.03), new THREE.MeshBasicMaterial({ color: 0x7f1d1d }));
       mouth.position.set(0, -0.09, 0.248);
       head.add(eyeL, eyeR, mouth);
+      const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.34, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
+      shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.015; g.add(shadow);
       const nose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), skinMat);
       nose.position.set(0, -0.025, 0.278); nose.scale.set(0.85, 1.15, 1); head.add(nose);
       [-0.275, 0.275].forEach(px => { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), skinMat); ear.position.x = px; ear.scale.set(0.5, 1, 0.8); head.add(ear); });
@@ -3255,12 +3325,7 @@
       neck.position.y = -0.27; head.add(neck);
       const blush = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.55 });
       [-0.16, 0.16].forEach(px => { const c = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), blush); c.position.set(px, -0.045, 0.225); c.scale.z = 0.3; head.add(c); });
-      if (capColor === null && !isVip && !isThief && !isBoss) {
-        const tones = [0x1f2937, 0x78350f, 0xb45309, 0x111111, 0x7c2d12];
-        const top = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42),
-          new THREE.MeshStandardMaterial({ color: tones[Math.floor(Math.random() * tones.length)], roughness: 0.6 }));
-        top.rotation.x = -0.25; head.add(top);
-      }
+
 
       let capMesh = null;
       if (isVip) {
@@ -3295,6 +3360,7 @@
       const carryGroup = new THREE.Group();
       carryGroup.position.set(0, 0.85, 0.44);
       g.add(legL, legR, torso, armL, armR, head, carryGroup);
+      dressCharacter({ g, torso, head, armL, armR, legL, legR, skinMat, role, plain: !role && !isBoss && !isVip && !isThief && capColor === null });
 
       // Sleek carrying tray shown when Boss or Stocker holds items
       const basket = new THREE.Mesh(
@@ -3373,6 +3439,8 @@
         u.head.position.y = 1.32 + Math.abs(s) * 0.05;
       } else {
         u.legL.rotation.x = lerp(u.legL.rotation.x, 0, Math.min(1, dt * 10));
+        u.idle = (u.idle || Math.random() * 6) + dt;
+        if (u.armL) u.armL.rotation.z = Math.sin(u.idle * 1.7) * 0.05;
         u.legR.rotation.x = lerp(u.legR.rotation.x, 0, Math.min(1, dt * 10));
         const idleArm = pushingCart ? -0.78 : (u.basket.visible ? -0.55 : 0);
         u.armL.rotation.x = lerp(u.armL.rotation.x, idleArm, Math.min(1, dt * 10));
@@ -4279,7 +4347,9 @@
         const row = Math.floor(i / 4);
         const col = i % 4;
         const m = createProductMesh(def.id);
-        m.position.set(-0.82 + col * 0.55, [0.36, 0.92, 1.48][row], 0.06);
+        m.position.set(-0.82 + col * 0.55, [0.36, 0.92, 1.48][row], 0.24);
+          const back = m.clone(); back.position.z = -0.06; back.position.x += 0.12; back.scale.setScalar(0.85); g.add(back);
+          const tag = new THREE.Mesh(tagGeo, tagMat); tag.position.set(m.position.x, m.position.y - 0.07, 0.6); g.add(tag);
         m.scale.setScalar(0.84);
         m.visible = false;
         g.add(m);
@@ -4319,6 +4389,7 @@
     }
 
     function rebuildMall() {
+      for (const k in navCache) delete navCache[k];
       DEPT_DEFS.forEach(d => { if (!d.spread) { d.cost = Math.round(d.cost * 2.5); d.x *= SPREAD; d.px *= SPREAD; if (d.z === 3.2) d.z = 1.6; else if (d.z === -0.2) d.z = -1.5; else if (d.z === -3.6) d.z = -4.6; d.spread = true; } });
       // runs after the new colliders exist
       queueMicrotask(() => {
@@ -4344,6 +4415,7 @@
       liftStates.length = 0;
       state.floorsUnlocked = clamp(state.floorsUnlocked || 3, 3, 5);
       state.wing = 0;
+      state.staff.packer = Math.min(state.staff.packer || 0, 1);
       state.staff.stocker = Math.min(state.staff.stocker || 0, 5 * state.floorsUnlocked);
       const lifts = state.floorsUnlocked, colors = [0x38bdf8, 0x818cf8, 0x34d399, 0xfbbf24, 0xf472b6, 0xf87171];
       LIFT_SLOTS = colors.slice(0, lifts).map((color, id) => ({ id, label: 'L' + (id + 1), z: (id - (lifts - 1) / 2) * 2.35, color }));
@@ -4480,7 +4552,7 @@
           const tag = createDoubleSidedSign(1.0, 0.34, makeSignTexture(slot.label, '#0f172a', '#fde047', '#38bdf8', 160, 72), 0x0f172a);
           tag.rotation.y = Math.PI / 2;
           tag.position.set(-hw + 0.14, 2.74, slot.z);
-          interiorGroup.add(dL, dR, ind, tag);
+          interiorGroup.add(dL, dR, ind); // no L1/L2/L3 name sign
 
           slotFloorDoors.doorL = dL;
           slotFloorDoors.doorR = dR;
@@ -5098,6 +5170,16 @@
       return path.reverse();
     }
 
+    // Each waiting customer takes their own place, side by side, instead of one shared point
+    function takeSlot(cu, key) {
+      if (cu.slotKey !== key) {
+        const used = new Set(customers.filter(o => o !== cu && o.slotKey === key && (o.phase === 'shop' || o.phase === 'toLift')).map(o => o.slot));
+        let i = 0; while (used.has(i)) i++;
+        cu.slotKey = key; cu.slot = i;
+      }
+      return cu.slot;
+    }
+
     function steerTowards(entity, tx, tz, speed, dt, floor, radius = 0.48, direct = false) {
       const x = entity.g.position.x;
       const z = entity.g.position.z;
@@ -5114,11 +5196,13 @@
       if (d < 0.08) return { arrived: dist2(x, z, tx, tz) < 0.9, moving: false };
 
       dx /= d; dz /= d;
-      const stepX = x + dx * speed * dt;
-      const stepZ = z + dz * speed * dt;
-      const res = resolveCollisions(stepX, stepZ, radius, floor);
+      const reach = Math.min(d, speed * dt);
+      const stepX = x + dx * reach;
+      const stepZ = z + dz * reach;
+      // A planned path is already clear. Collision side-steps on top of it made people circle.
+      const res = n.path ? { x: stepX, z: stepZ } : resolveCollisions(stepX, stepZ, radius, floor);
 
-      if (Math.hypot(res.x - x, res.z - z) < speed * dt * 0.22) {
+      if (!n.path && Math.hypot(res.x - x, res.z - z) < speed * dt * 0.22) {
         const s1 = resolveCollisions(x - dz * speed * dt, z + dx * speed * dt, radius, floor);
         const s2 = resolveCollisions(x + dz * speed * dt, z - dx * speed * dt, radius, floor);
         const d1 = dist2(s1.x, s1.z, wp.x, wp.z);
@@ -5131,7 +5215,8 @@
       }
       const moved = Math.hypot(entity.g.position.x - x, entity.g.position.z - z);
       n.stuck = moved < speed * dt * 0.3 ? n.stuck + dt : 0;
-      entity.g.rotation.y = Math.atan2(dx, dz);
+      const turn = Math.atan2(dx, dz) - entity.g.rotation.y;
+      entity.g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
       return { arrived: dist2(entity.g.position.x, entity.g.position.z, tx, tz) < 0.95, moving: true };
     }
 
@@ -5141,14 +5226,16 @@
         for (let j = i + 1; j < list.length; j++) {
           const a = list[i], b = list[j];
           if (a.floor !== b.floor || a.riding || b.riding) continue;
+          if (customers.includes(a) || customers.includes(b)) continue;
+          if (customers.includes(a) && customers.includes(b)) continue;
           if (['leave', 'flee', 'toLift', 'downLift', 'steal'].includes(a.phase) || ['leave', 'flee', 'toLift', 'downLift', 'steal'].includes(b.phase)) continue; // leavers walk past, so the door never jams
           const dx = b.g.position.x - a.g.position.x;
           const dz = b.g.position.z - a.g.position.z;
           const d = Math.hypot(dx, dz);
           if (d > 0.001 && d < minD) {
             const push = (minD - d) * 0.22;
-            // a sideways part lets two people who meet step around each other
-            const nx = dx / d - dz / d, nz = dz / d + dx / d;
+            // straight apart only: a sideways shove makes people circle each other
+            const nx = dx / d, nz = dz / d;
             a.g.position.x -= nx * push;
             a.g.position.z -= nz * push;
             b.g.position.x += nx * push;
@@ -5684,7 +5771,7 @@
           const ch = createCharacter({ shirt: def.color, skin: 0xf1c27d, capColor: def.color, role: def.id });
           const startF = def.id === 'stocker'
             ? ((i % totalF) + 1)
-            : (def.id === 'security' ? ((i % totalF) + 1) : 1);
+            : (['security', 'janitor', 'manager'].includes(def.id) ? ((i % totalF) + 1) : 1);
           const x = def.id === 'cashier' && checkoutLanes[i] ? checkoutLanes[i].x : (Math.random() - 0.5) * 8;
           const z = def.id === 'cashier' && checkoutLanes[i] ? 8.15 : (def.id === 'packer' ? 2.6 : 1.0 + (i % 6) * 0.45);
           ch.g.position.set(x, (startF - 1) * FLOOR_H, z);
@@ -7312,7 +7399,9 @@
           if (!cu.liftSlot) assignBestLift(cu);
           const ls = cu.liftSlot;
           if (ls) {
-            const r = steerTowards(cu, liftX, ls.z, cu.leaving ? 3.5 : 3.1, dt, cu.floor);
+            const k = ls.busyBy === cu ? 0 : takeSlot(cu, 'lift' + ls.id + ':' + cu.floor);
+            // those waiting line up outwards from the lift door
+            const r = steerTowards(cu, liftX + k * 0.8, ls.z, cu.leaving ? 3.5 : 3.1, dt, cu.floor);
             moving = r.moving;
             if (r.arrived || cu.stuckTimer > 5.0) {
               cu.stuckTimer = 0;
@@ -7388,7 +7477,13 @@
               if (!def || !state.depts[def.id]?.unlocked) {
                 cu.listIdx++;
               } else {
-                const r = steerTowards(cu, def.x, def.z + 1.35, 3.05, dt, cu.floor);
+                const k = takeSlot(cu, def.id);
+                // 4 places along the rack front, then a second row behind
+                const sx = def.x + [-0.45, 0.45, -1.35, 1.35][k % 4], sz = def.z + 1.35 + Math.floor(k / 4) * 0.85;
+                const r = steerTowards(cu, sx, sz, 3.05, dt, cu.floor);
+                // walk right up to the place before picking (give up after 3s if it cannot be reached)
+                if (r.arrived && dist2(cu.g.position.x, cu.g.position.z, sx, sz) > 0.2) cu.nearT = (cu.nearT || 0) + dt; else cu.nearT = 0;
+                if (cu.nearT > 0 && cu.nearT < 3) r.arrived = false;
                 moving = r.moving;
                 if (r.arrived) {
                   const st = state.depts[def.id];
@@ -7997,8 +8092,9 @@
       [['New Game', restart], ['Settings', () => settings()], ['Credits', () => open('<h3>Credits</h3><p>Reposopaz Mega Mall Empire<br>By Minchesam<br>Built with Three.js</p>', [['Back', close, 'gold']])]]
         .forEach(([t, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'action-btn blue'; b.style.cssText = 'width:auto;flex:0 1 auto;white-space:nowrap;padding:8px 10px;font-size:13px'; b.textContent = t; b.onclick = fn; bar.appendChild(b); });
       const column = document.createElement('div');
-      column.style.cssText = 'display:flex;flex-direction:column;align-items:center;width:100%;max-height:60vh;overflow-y:auto;flex-shrink:0';
+      column.style.cssText = 'display:flex;flex-direction:column;align-items:center;width:100%;flex-shrink:0';
       start.before(column); column.append(start, bar);
+      setInterval(() => { if (!playing()) fitHome(); }, 300);
 
       const daily = () => {
         const today = new Date().toDateString();
@@ -8148,6 +8244,154 @@
         o.material = Array.isArray(o.material) ? o.material.map(toPBR) : toPBR(o.material);
       });
       applyPBR(); setInterval(applyPBR, 1500);
+      const story = document.createElement('button'); story.type = 'button';
+      story.style.cssText = 'position:absolute;left:10px;top:56px;z-index:40;background:#1e293bdd;color:#fff;border:2px solid #facc15;border-radius:12px;padding:4px 10px;font-size:12px;font-weight:700';
+      $('game-wrap').appendChild(story);
+      const progress = () => {
+        const total = CHAPTER_DEFS.length, i = Math.min(state.chapterIdx, total), c = CHAPTER_DEFS[i];
+        const [shops, buyers] = c ? c.desc.match(/\d+(?= shops)|\d+(?= buyers)/g).map(Number) : [1, 1];
+        const haveS = getUnlockedDepts().length, haveB = state.stats.sold;
+        const part = c ? (c.check() ? 1 : Math.min(0.99, (Math.min(1, haveS / shops) + Math.min(1, haveB / buyers)) / 2)) : 0;
+        return { i, total, pct: Math.floor((i + part) / total * 100), text: c ? `${c.title}: shops ${Math.min(haveS, shops)}/${shops}, buyers ${Math.min(haveB, buyers)}/${buyers}` : 'All chapters complete!' };
+      };
+      const showStory = () => { const p = progress(); story.textContent = `📖 Level ${Math.min(p.i + 1, p.total)}/${p.total} • ${p.pct}% complete`; };
+      story.onclick = () => toast(progress().text);
+      showStory(); setInterval(showStory, 1000);
+
+      // ---- Supermarket dressing and street life ----
+      const dress = new THREE.Group(), street = new THREE.Group(); scene.add(dress, street);
+      const block = (w, h, d, color, x, y, z, to, glow) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glow ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshStandardMaterial({ color, roughness: 0.5 }));
+        m.position.set(x, y, z); to.add(m); return m;
+      };
+      const signs = {};
+      const sign = (text, bg, w, h) => {
+        if (!signs[text]) {
+          const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w);
+          const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
+          x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 34px sans-serif';
+          x.fillText(text, 128, c.height / 2, 240);
+          signs[text] = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide });
+        }
+        return new THREE.Mesh(new THREE.PlaneGeometry(w, h), signs[text]);
+      };
+      const STYLE = { 1: 0xa16207, 2: 0x9d174d, 3: 0x0f172a, 4: 0x065f46, 5: 0x3730a3 }; // floor look per level
+      let lastKey = '', labels = [];
+      const dressUp = () => {
+        const open = getUnlockedDepts(), key = open.length + ':' + liftStates.length + ':' + liftX;
+        if (key === lastKey) return; lastKey = key;
+        dress.clear(); labels = [];
+        open.forEach(d => {
+          const y = (d.floor - 1) * FLOOR_H, g = new THREE.Group(); g.userData.floor = d.floor; dress.add(g);
+          block(4, 0.02, 2.5, STYLE[d.floor] || 0x334155, d.x, y + 0.012, d.z + 0.25, g);
+          block(4, 0.03, 0.07, d.color, d.x, y + 0.02, d.z + 1.5, g, d.floor === 3);
+          block(3.55, 1.75, 0.06, 0x23272e, d.x, y + 0.95, d.z - 0.3, g);
+          const board = sign(d.name.toUpperCase(), '#1e3a8a', 2.2, 0.42); board.position.set(d.x, y + 3.15, d.z); g.add(board);
+        });
+        [1, 2, 3, 4, 5].slice(0, state.floorsUnlocked).forEach(f => {
+          const g = new THREE.Group(); g.userData.floor = f; dress.add(g);
+          const y = (f - 1) * FLOOR_H, z = Z_STOCK + 0.3, hw = getHalfW(state.wing);
+          [-1, 1].forEach(side => {
+            const mid = side * (2.6 + (hw - 3.4) / 2), w = hw - 3.4;
+            block(w, 0.9, 0.12, 0xb8905c, mid, y + 2.75, z, g);                       // wood fascia
+            for (let k = 0; k < 6; k++) block(w, 0.015, 0.13, 0x8a6a42, mid, y + 2.4 + k * 0.14, z, g);
+            for (let x = 3.6; x < 11; x += 1.45) {                                     // drink fridges
+              const fx = side * x;
+              block(1.4, 2.2, 0.3, 0x1f2428, fx, y + 1.1, z - 0.05, g);
+              block(1.2, 1.9, 0.02, 0xdbeafe, fx, y + 1.15, z + 0.11, g, true);
+              for (let row = 0; row < 4; row++) for (let i = 0; i < 5; i++)
+                block(0.13, 0.3, 0.1, COLORS[(row + Math.floor(x)) % 6], fx - 0.44 + i * 0.22, y + 0.45 + row * 0.45, z + 0.17, g);
+              block(0.05, 1.9, 0.06, 0x111418, fx + 0.6, y + 1.15, z + 0.2, g);
+            }
+            const title = sign(side < 0 ? 'DRINKS' : 'SUPPLIES', '#3f2f1d', 2.4, 0.5); title.position.set(side * 7, y + 2.78, z + 0.09); g.add(title);
+            ['BURGER  Rs.650', 'HOT DOG  Rs.399', 'COFFEE  Rs.250'].forEach((t, i) => {
+              const tv = sign(t, ['#b91c1c', '#c2410c', '#27272a'][i], 2.2, 1.1); tv.position.set(side * (13 + i * 2.5), y + 1.6, z + 0.08); g.add(tv);
+              block(2.35, 1.22, 0.05, 0x0a0a0a, side * (13 + i * 2.5), y + 1.6, z + 0.04, g);
+            });
+          });
+          [-1, 1].forEach(side => { // window bar with stools and planters, plus baskets by the door
+            const x = side * (hw - 6);
+            block(6, 0.1, 0.55, 0xc79a63, x, y + 1.0, 8.9, g);
+            for (let i = -2; i <= 2; i++) {
+              block(0.4, 0.08, 0.4, 0xc79a63, x + i * 1.2, y + 0.68, 8.2, g);
+              block(0.06, 0.68, 0.06, 0x18181b, x + i * 1.2, y + 0.34, 8.2, g);
+              if (i % 2 === 0) { block(0.7, 0.14, 0.22, 0x27272a, x + i * 1.2, y + 1.12, 8.95, g); block(0.6, 0.16, 0.16, 0x3f7d32, x + i * 1.2, y + 1.25, 8.95, g); }
+            }
+            for (let k = 0; k < 4; k++) block(0.6, 0.12, 0.45, 0x15803d, side * 3.4, y + 0.08 + k * 0.13, 8.6, g);
+          });
+        });
+        checkoutLanes.forEach(l => { // conveyor belt with a few items
+          const g = new THREE.Group(); g.userData.floor = 1; dress.add(g);
+          block(0.5, 0.06, 1.3, 0x111827, l.x + 0.55, 0.92, l.z, g);
+          [0xef4444, 0x22c55e, 0xfacc15].forEach((c, i) => block(0.18, 0.2, 0.18, c, l.x + 0.55, 1.05, l.z - 0.4 + i * 0.4, g));
+        });
+        liftStates.forEach(ls => { // live floor number above each lift
+          const g = new THREE.Group(); g.position.set(liftX + 0.2, 0, ls.z); dress.add(g); labels.push({ ls, g, f: 0 });
+        });
+      };
+      const liftX = getLiftThresholdX();
+      const car = color => {
+        const g = new THREE.Group();
+        block(2.3, 0.55, 1.15, color, 0, 0.5, 0, g); block(1.25, 0.45, 1.05, 0x93c5fd, -0.15, 0.98, 0, g);
+        [-0.75, 0.75].forEach(x => [-0.56, 0.56].forEach(z => block(0.42, 0.42, 0.16, 0x111827, x, 0.22, z, g)));
+        block(0.06, 0.14, 0.9, 0xfef9c3, 1.17, 0.55, 0, g, true);
+        street.add(g); return g;
+      };
+      const COLORS = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0x8b5cf6, 0xf8fafc];
+      const moving = [0, 1, 2, 3].map(i => { const c = car(COLORS[i]); c.position.set(-60 + i * 33, -0.1, i % 2 ? 17.5 : 20.9); c.rotation.y = i % 2 ? Math.PI : 0; return c; });
+      [-12, -8.8, -5.6, 5.6, 8.8, 12].forEach((x, i) => { // car park bays beside the entrance
+        const c = car(COLORS[(i + 2) % 6]); c.position.set(x, -0.04, 13.9); c.rotation.y = Math.PI / 2; c.scale.setScalar(0.8);
+        block(0.08, 0.01, 2.2, 0xffffff, x + 1.5, -0.03, 13.9, street);
+      });
+      {
+        const W = getHalfW(0);
+        block(W * 2 + 24, 0.02, 5.2, 0x26292e, 6, -0.035, 13.8, street);           // asphalt
+        for (let x = -W; x <= W; x += 3.2) {
+          block(0.08, 0.01, 3, 0xf1f5f9, x, -0.015, 14, street);
+          if (Math.abs(x) > 3) block(1.3, 0.14, 0.22, 0xfacc15, x + 1.6, 0.03, 12.7, street);
+        }
+        const board = sign('REPOSOPAZ MART', '#0f5132', 9, 1.3); board.position.set(-11, 2.4, 10.4); street.add(board);
+        block(9.3, 0.25, 0.3, 0xf8fafc, -11, 3.15, 10.3, street);
+        [-15.6, -6.4].forEach(x => block(0.18, 2.2, 0.18, 0x334155, x, 1.1, 10.3, street));
+        [-20, -18.4].forEach(x => {                                                 // vending machines
+          block(1.4, 2, 0.7, 0xf8fafc, x, 1, 11, street);
+          for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) block(0.14, 0.32, 0.05, COLORS[(i + r) % 6], x - 0.44 + i * 0.22, 0.75 + r * 0.45, 11.37, street);
+        });
+        for (let i = 0; i < 12; i++) {                                              // fruit stand
+          const x = 9 + (i % 4) * 0.7, r = Math.floor(i / 4);
+          block(0.65, 0.2, 0.5, 0x8b5a2b, x, 0.3 + r * 0.3, 11.4 - r * 0.35, street);
+          block(0.55, 0.12, 0.4, [0xef4444, 0xf97316, 0x84cc16][r], x, 0.45 + r * 0.3, 11.4 - r * 0.35, street);
+        }
+        const fx = W + 14;                                                           // fuel station
+        block(13, 0.02, 14, 0x2b2e33, fx, -0.03, 6, street);
+        block(11, 0.5, 8, 0xf8fafc, fx, 4.4, 6, street); block(11.1, 0.16, 8.1, 0xdc2626, fx, 4.3, 6, street);
+        [-3, 3].forEach(dx => {
+          block(0.45, 4.2, 0.45, 0xe5e7eb, fx + dx, 2.1, 6, street);
+          block(1.4, 0.18, 4, 0x9ca3af, fx + dx, 0.08, 6, street);
+          [-1.2, 1.2].forEach(dz => {
+            block(0.7, 1.5, 0.55, 0xf1f5f9, fx + dx, 0.9, 6 + dz, street); block(0.72, 0.4, 0.57, 0xdc2626, fx + dx, 1.45, 6 + dz, street);
+            block(0.16, 0.9, 0.16, 0xfacc15, fx + dx, 0.45, 6 + dz * 1.9, street);
+          });
+        });
+        const c = car(0x14532d); c.position.set(fx, -0.02, 6); c.rotation.y = Math.PI / 2;
+        ['SPECIAL SALE', 'OIL CHANGE'].forEach((t, i) => {
+          const b = sign(t, ['#dc2626', '#1d4ed8'][i], 3.4, 0.9); b.rotation.z = Math.PI / 2; b.position.set(fx + 6.6 + i * 1.2, 2.6, 11);
+          street.add(b); block(0.1, 4.4, 0.1, 0x94a3b8, b.position.x - 0.55, 2.2, 11, street);
+        });
+      }
+      setInterval(() => {
+        if (window.gamePaused) return;
+        moving.forEach((c, i) => { c.position.x += (i % 2 ? -1 : 1) * 0.3; if (Math.abs(c.position.x) > 70) c.position.x *= -0.98; });
+      }, 33);
+      setInterval(() => {
+        dressUp();
+        dress.children.forEach(g => { if (g.userData.floor) g.visible = g.userData.floor === activeFloor; });
+        labels.forEach(l => {
+          const f = Math.round(l.ls.curY / FLOOR_H) + 1;
+          if (f === l.f) return; l.f = f; l.g.clear();
+          const m = sign('▲ F' + f, '#0f172a', 1, 0.4); m.position.y = (activeFloor - 1) * FLOOR_H + 2.6; m.rotation.y = Math.PI / 2; l.g.add(m);
+        });
+      }, 500);
       let had = null;
       setInterval(() => {
         if (!playing() || window.gamePaused) return;
